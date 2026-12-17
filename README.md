@@ -37,10 +37,14 @@ Requirements: Python 3.12 or newer and access to a Prometheus server, the
 
 ```bash
 cp .env.example .env
-# Set OPENAI_API_KEY and replace AGENT_BEARER_TOKEN in .env.
+# Set OPENAI_API_KEY in .env and create a local bearer-token file.
+umask 077
+openssl rand -hex 32 > .agent_token
 set -a
 . ./.env
 set +a
+AGENT_BEARER_TOKEN="$(cat .agent_token)"
+export AGENT_BEARER_TOKEN
 PYTHONPATH=src python -m triage_agent
 ```
 
@@ -65,7 +69,7 @@ curl --fail-with-body http://localhost:8088/api/v1/alerts \
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `AGENT_MODE` | Yes | Must be `shadow`; the service refuses other modes. |
-| `AGENT_BEARER_TOKEN` | Yes | Shared secret for Alertmanager webhook authentication. |
+| `AGENT_BEARER_TOKEN` or `AGENT_BEARER_TOKEN_FILE` | Yes | Shared secret for Alertmanager webhook authentication. Prefer a file mounted read-only into the container. |
 | `PROMETHEUS_URL` | Yes | Prometheus base URL reachable by the agent. |
 | `OPP_SRE_REPO_DIR` | Yes | Read-only local checkout of `opp-sre`, containing `runbooks.md`. |
 | `OPENAI_BASE_URL` | Yes | HTTPS base URL for an OpenAI-compatible API, ending in `/v1` or equivalent. |
@@ -91,3 +95,31 @@ webhook example is `evaluation/order-service-unavailable.json`. Initial
 live-test observations are recorded in `evaluation/results.md`.
 
 The GitHub Actions workflow runs those tests and builds the container image.
+
+## Local Alertmanager shadow mode
+
+The platform's opt-in Compose override adds the agent webhook to the same
+Alertmanager receiver that already delivers to Slack. Keep the existing Slack
+configuration unchanged, and use an ignored `alertmanager.shadow.yml` derived
+from the local Slack config. Generate a token file at
+`sre-triage-agent/.agent_token`; it is ignored by Git and excluded from the
+container build context. On Linux, grant only the agent (UID 10001) and
+Alertmanager (UID 65534) read access to that file and the shadow config:
+
+```bash
+setfacl -m u:10001:r,u:65534:r ../sre-triage-agent/.agent_token
+setfacl -m u:65534:r monitoring/alertmanager/alertmanager.shadow.yml
+```
+
+From the `OrderProcessingPlatform` checkout, set
+`ALERTMANAGER_CONFIG_FILE=./monitoring/alertmanager/alertmanager.shadow.yml`
+and `TRIAGE_AGENT_TOKEN_FILE=../sre-triage-agent/.agent_token`, then start with:
+
+```bash
+docker compose -f docker-compose.yaml -f docker-compose.triage-shadow.yaml \
+  --profile triage-shadow up -d --build
+```
+
+The agent has no published host port and mounts `opp-sre` read-only. This profile
+does not replace or suppress Slack notifications; any firing alert reaches both
+integrations.

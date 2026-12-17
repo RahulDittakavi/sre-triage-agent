@@ -1,4 +1,5 @@
 .env
+.agent_token
 .venv/
 __pycache__/
 *.py[cod]

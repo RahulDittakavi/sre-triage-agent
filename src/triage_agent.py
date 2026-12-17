@@ -348,6 +348,7 @@ class TriageAgent:
         self._recent_alerts: dict[str, float] = {}
 
     def analyze(self, alert_payload: dict[str, Any]) -> dict[str, Any]:
+        started_at = time.perf_counter()
         labels = alert_payload.get("labels")
         if not isinstance(labels, dict):
             raise RequestError(400, "Alert labels must be an object.")
@@ -451,6 +452,7 @@ class TriageAgent:
                 "runbook_guidance": runbook,
                 "evidence": evidence,
                 "analysis": analysis,
+                "latency_ms": round((time.perf_counter() - started_at) * 1_000, 1),
             }
             succeeded = True
             return result
@@ -479,6 +481,12 @@ class Settings:
         if os.environ.get("AGENT_MODE") != "shadow":
             raise ValueError("AGENT_MODE must be set to 'shadow'.")
         token = os.environ.get("AGENT_BEARER_TOKEN", "")
+        token_file = os.environ.get("AGENT_BEARER_TOKEN_FILE", "")
+        if token_file:
+            try:
+                token = Path(token_file).read_text(encoding="utf-8").strip()
+            except OSError as exc:
+                raise ValueError("AGENT_BEARER_TOKEN_FILE could not be read.") from exc
         prom_url = os.environ.get("PROMETHEUS_URL", "")
         sre_dir = os.environ.get("OPP_SRE_REPO_DIR", "")
         model_url = os.environ.get("OPENAI_BASE_URL", "")
@@ -584,10 +592,16 @@ class TriageRequestHandler(BaseHTTPRequestHandler):
                     json.dumps(
                         {
                             "alertname": alert_name,
+                            "service": (
+                                result.get("alert", {}).get("service")
+                                if isinstance(result.get("alert"), dict)
+                                else None
+                            ),
                             "summary": analysis.get("summary"),
                             "likely_causes": analysis.get("likely_causes"),
                             "evidence_gaps": analysis.get("evidence_gaps"),
                             "runbook": result.get("runbook"),
+                            "latency_ms": result.get("latency_ms"),
                         },
                         ensure_ascii=True,
                         separators=(",", ":"),

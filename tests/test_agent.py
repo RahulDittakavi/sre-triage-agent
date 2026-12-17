@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from io import BytesIO
 import tempfile
 import unittest
@@ -14,6 +15,7 @@ from triage_agent import (
     DependencyError,
     OpenAICompatibleClient,
     RequestError,
+    Settings,
     TriageAgent,
     extract_runbook_section,
     parse_model_json,
@@ -97,6 +99,7 @@ class TriageAgentTests(unittest.TestCase):
             }
         )
         self.assertEqual(result["status"], "analyzed")
+        self.assertGreaterEqual(result["latency_ms"], 0)
         self.assertEqual(self.prometheus.queries, ['up{job="order-service"}'])
         self.assertIsNotNone(self.model.request)
         alert, _ = self.model.request
@@ -190,6 +193,22 @@ class TriageAgentTests(unittest.TestCase):
         )
         self.assertEqual(output["summary"], "A finding.")
         self.assertEqual(len(output["likely_causes"]), 5)
+
+    def test_settings_read_bearer_token_from_file(self) -> None:
+        token_path = Path(self.tempdir.name) / "agent-token"
+        token_path.write_text("a" * 64, encoding="utf-8")
+        env = {
+            "AGENT_MODE": "shadow",
+            "AGENT_BEARER_TOKEN_FILE": str(token_path),
+            "PROMETHEUS_URL": "http://prometheus:9090",
+            "OPP_SRE_REPO_DIR": self.tempdir.name,
+            "OPENAI_BASE_URL": "https://api.groq.com/openai/v1",
+            "OPENAI_MODEL": "test-model",
+            "OPENAI_API_KEY": "test-key",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            settings = Settings.from_env()
+        self.assertEqual(settings.bearer_token, "a" * 64)
 
     def test_model_request_uses_expected_url_and_user_agent(self) -> None:
         content = json.dumps(

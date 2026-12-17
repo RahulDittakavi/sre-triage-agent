@@ -1,5 +1,6 @@
 .git
 .env
+.agent_token
 .venv
 __pycache__
 *.pyc
