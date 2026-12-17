@@ -1,0 +1,28 @@
+{
+  "receiver": "triage-agent-shadow",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "OrderProcessingServiceUnavailable",
+        "severity": "page",
+        "service": "order-service"
+      },
+      "annotations": {
+        "summary": "A platform service target is unavailable",
+        "description": "Fixture used for local evaluation only."
+      },
+      "startsAt": "2026-01-01T00:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "groupLabels": {
+    "alertname": "OrderProcessingServiceUnavailable"
+  },
+  "commonLabels": {
+    "alertname": "OrderProcessingServiceUnavailable",
+    "severity": "page",
+    "service": "order-service"
+  }
+}

@@ -1,0 +1,157 @@
+[
+  {
+    "case_id": "service-unavailable",
+    "alert": {
+      "status": "firing",
+      "labels": {
+        "alertname": "OrderProcessingServiceUnavailable",
+        "severity": "page",
+        "service": "order-service"
+      },
+      "annotations": {
+        "summary": "A platform service target is unavailable"
+      },
+      "startsAt": "2026-01-01T00:00:00Z"
+    },
+    "expected_evidence_names": ["service_target"]
+  },
+  {
+    "case_id": "availability-burn-page",
+    "alert": {
+      "status": "firing",
+      "labels": {
+        "alertname": "OrderCreateAvailabilityHighBurnPage",
+        "severity": "page",
+        "service": "order-platform",
+        "sli": "availability"
+      },
+      "annotations": {
+        "summary": "Order creation availability is burning its budget rapidly"
+      },
+      "startsAt": "2026-01-01T00:00:00Z"
+    },
+    "expected_evidence_names": [
+      "availability_error_ratio_5m",
+      "availability_error_ratio_1h",
+      "availability_ratio_30d"
+    ]
+  },
+  {
+    "case_id": "availability-burn-ticket",
+    "alert": {
+      "status": "firing",
+      "labels": {
+        "alertname": "OrderCreateAvailabilityHighBurnTicket",
+        "severity": "ticket",
+        "service": "order-platform",
+        "sli": "availability"
+      },
+      "annotations": {
+        "summary": "Order creation availability is consuming its error budget"
+      },
+      "startsAt": "2026-01-01T00:00:00Z"
+    },
+    "expected_evidence_names": [
+      "availability_error_ratio_30m",
+      "availability_error_ratio_6h",
+      "availability_ratio_30d"
+    ]
+  },
+  {
+    "case_id": "latency-burn-page",
+    "alert": {
+      "status": "firing",
+      "labels": {
+        "alertname": "OrderCreateLatencyHighBurnPage",
+        "severity": "page",
+        "service": "order-platform",
+        "sli": "latency"
+      },
+      "annotations": {
+        "summary": "Order creation latency is burning its budget rapidly"
+      },
+      "startsAt": "2026-01-01T00:00:00Z"
+    },
+    "expected_evidence_names": [
+      "latency_error_ratio_5m",
+      "latency_error_ratio_1h",
+      "latency_ratio_30d"
+    ]
+  },
+  {
+    "case_id": "latency-burn-ticket",
+    "alert": {
+      "status": "firing",
+      "labels": {
+        "alertname": "OrderCreateLatencyHighBurnTicket",
+        "severity": "ticket",
+        "service": "order-platform",
+        "sli": "latency"
+      },
+      "annotations": {
+        "summary": "Order creation latency is consuming its error budget"
+      },
+      "startsAt": "2026-01-01T00:00:00Z"
+    },
+    "expected_evidence_names": [
+      "latency_error_ratio_30m",
+      "latency_error_ratio_6h",
+      "latency_ratio_30d"
+    ]
+  },
+  {
+    "case_id": "outbox-freshness",
+    "alert": {
+      "status": "firing",
+      "labels": {
+        "alertname": "OrderOutboxFreshnessSloBreach",
+        "severity": "ticket",
+        "service": "order-platform",
+        "sli": "outbox_freshness"
+      },
+      "annotations": {
+        "summary": "The 30-day order outbox freshness objective is below target"
+      },
+      "startsAt": "2026-01-01T00:00:00Z"
+    },
+    "expected_evidence_names": [
+      "freshness_ratio_30d",
+      "eligible_events_30d",
+      "published_within_30s_30d"
+    ]
+  },
+  {
+    "case_id": "outbox-failures-increasing",
+    "alert": {
+      "status": "firing",
+      "labels": {
+        "alertname": "OrderOutboxFailuresIncreasing",
+        "severity": "ticket",
+        "service": "order-platform",
+        "sli": "outbox"
+      },
+      "annotations": {
+        "summary": "Failed order outbox events are increasing"
+      },
+      "startsAt": "2026-01-01T00:00:00Z"
+    },
+    "expected_evidence_names": ["failed_outbox_events"]
+  },
+  {
+    "case_id": "outbox-oldest-pending",
+    "alert": {
+      "status": "firing",
+      "labels": {
+        "alertname": "OrderOutboxOldestPendingTooOld",
+        "severity": "ticket",
+        "service": "order-platform",
+        "sli": "outbox_freshness"
+      },
+      "annotations": {
+        "summary": "An order outbox event has been pending for over two minutes"
+      },
+      "startsAt": "2026-01-01T00:00:00Z"
+    },
+    "expected_evidence_names": ["oldest_pending_age_seconds"]
+  }
+]
